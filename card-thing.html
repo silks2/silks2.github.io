@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fighter Cards</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6ebf4;--panel:#fff;--text:#142033;--muted:#5c6a82;--line:#c8d1e0;--accent:#e8394d;--accent-t:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1726;--panel:#18233a;--text:#eef2fa;--muted:#93a1bd;--line:#2a3856;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1726;--panel:#18233a;--text:#eef2fa;--muted:#93a1bd;--line:#2a3856;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:500 17px/1.35 "Barlow Condensed",system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:14px 20px;border-bottom:2px solid var(--line);background:var(--panel)}
+h1{margin:0;font-size:30px;font-weight:800;letter-spacing:.5px}
+nav{display:flex;gap:6px}
+nav button{border:2px solid var(--line);background:none;border-radius:8px;padding:6px 16px;font-weight:600}
+nav button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-t)}
+.coins{margin-left:auto;font-weight:800;font-size:22px}
+main{max-width:980px;margin:0 auto;padding:20px}
+[hidden]{display:none!important}
+h2{font-size:24px;font-weight:800;margin:0 0 10px}
+.note{color:var(--muted);margin:0 0 16px}
+
+/* cards */
+.card{--cw:120px;width:var(--cw);height:calc(var(--cw)*1.45);font-size:calc(var(--cw)/10);border-radius:calc(var(--cw)/9);padding:.7em;display:flex;flex-direction:column;position:relative;color:#1a1a1a;border:2px solid rgba(0,0,0,.25);overflow:hidden;line-height:1.1}
+.card.bronze{background:linear-gradient(160deg,#c58a5a,#8a5a34)}
+.card.silver{background:linear-gradient(160deg,#e3e7ec,#8f98a3)}
+.card.gold{background:linear-gradient(160deg,#fbe38a,#b8860b)}
+.card.legend{background:linear-gradient(160deg,#5b2d9e,#c23b7a 60%,#ff9a5a);color:#fff;box-shadow:0 0 16px #ff9a5a99}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.ovr{font-size:2.6em;font-weight:800;line-height:.9}
+.ico{font-size:2.2em;line-height:1}
+.nm{font-weight:800;font-size:1.25em;margin-top:.3em;text-transform:none}
+.sub{opacity:.75;font-size:.9em;margin-bottom:.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:.1em .6em;font-weight:600;font-size:.95em}
+.st b{margin-left:.35em;font-weight:800}
+.hp{margin-top:auto;font-weight:800;font-size:1.05em}
+.tags{display:flex;gap:.3em;margin-top:.3em}
+.tags i{font-style:normal;background:rgba(0,0,0,.22);color:#fff;border-radius:99px;padding:.1em .6em;font-size:.85em}
+
+/* store */
+.packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.pack{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+.pack .big{font-size:56px}
+.pack h3{margin:4px 0;font-size:24px;font-weight:800}
+.pack p{margin:0 0 12px;color:var(--muted)}
+.btn{background:var(--accent);color:var(--accent-t);border:0;border-radius:8px;padding:9px 18px;font-weight:800}
+.btn.alt{background:none;border:2px solid var(--line);color:var(--text)}
+.odds{font-size:15px;color:var(--muted);margin-bottom:12px}
+
+/* team */
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.stats b{font-size:26px;font-weight:800}
+.bar{flex:1 1 220px;height:14px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--accent);transition:width .3s}
+.break{color:var(--muted);font-size:15px;width:100%}
+.pitch{display:flex;flex-direction:column;gap:12px;align-items:center;padding:16px 8px;border-radius:14px;background:repeating-linear-gradient(90deg,#1f7a4d 0 60px,#1c6f46 60px 120px);margin-bottom:22px}
+.row{display:flex;gap:12px;justify-content:center}
+.slot{--cw:120px;width:var(--cw);height:calc(var(--cw)*1.45);position:relative;border-radius:calc(var(--cw)/9);cursor:pointer}
+.slot .empty{width:100%;height:100%;border:3px dashed #ffffffaa;border-radius:inherit;display:grid;place-items:center;font-size:38px;color:#ffffffcc}
+.slot.sel{outline:4px solid #fff;outline-offset:3px}
+.chem{position:absolute;left:-6px;bottom:-6px;background:var(--accent);color:#fff;font-weight:800;border-radius:99px;min-width:30px;height:30px;display:grid;place-items:center;border:2px solid #fff}
+.x{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#222;color:#fff;font-size:13px;padding:0;line-height:1}
+.col{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:14px;justify-items:center}
+.cc{position:relative;cursor:pointer}
+.cc.dim{opacity:.4;cursor:default}
+.cnt{position:absolute;right:-4px;bottom:-6px;background:#222;color:#fff;border-radius:99px;padding:0 8px;font-weight:800;border:2px solid #fff}
+
+/* overlay */
+#ov,#fov{position:fixed;inset:0;background:rgba(8,12,22,.92);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;overflow:auto;color:#fff}
+.reveal{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.flip{width:132px;height:191px;perspective:800px;cursor:pointer}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .55s;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.back{border-radius:14px;background:linear-gradient(145deg,#e8394d,#7a1d6b);border:3px solid #fff3;display:grid;place-items:center;font-size:48px}
+.front{transform:rotateY(180deg)}
+.front .card{--cw:132px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:8px;z-index:30}
+.rl{color:#fff;font-weight:800;font-size:18px;text-shadow:0 1px 3px #0008}
+.fbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}#turn{font-size:28px;font-weight:800}.sp{flex:1}
+.arena{position:relative;display:grid;grid-template-columns:1fr 160px 1fr;min-height:560px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:16px}
+.side{display:flex;flex-direction:column;justify-content:space-around;align-items:center}
+#opp .tok:nth-child(even){transform:translateX(44px)}#me .tok:nth-child(even){transform:translateX(-44px)}
+#mid{display:grid;place-content:center;text-align:center;font-size:44px;font-weight:800;color:var(--muted)}#mid small{font-size:16px;font-weight:500}
+.tok{width:120px;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none;position:relative}
+.tok.me:not(.dead):not(.acted){cursor:grab}.tok.opp:not(.dead){cursor:crosshair}
+.av{width:68px;height:68px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;font-size:36px;border:4px solid #fff;box-shadow:0 2px 6px #0004}
+.av.bronze{background:#c58a5a}.av.silver{background:#aab3bd}.av.gold{background:#f0cf5e}.av.legend{background:linear-gradient(160deg,#5b2d9e,#ff9a5a)}
+.tok.dead{opacity:.4;filter:grayscale(1)}.tok.acted{opacity:.55}.tok.sel .av{outline:4px solid var(--accent);outline-offset:2px}
+.tn{font-weight:800;line-height:1.1}
+.hb{height:14px;background:#d9261c;border:2px solid #1f9d3a;border-radius:5px;overflow:hidden;margin-top:3px}.hb span{display:block;height:100%;background:#19d63a;transition:width .4s}
+.hv{font-size:14px;color:var(--muted)}
+.dmg{position:absolute;left:50%;top:6px;margin-left:-20px;font-weight:800;font-size:30px;color:#e8394d;text-shadow:0 0 4px #fff;animation:fl .9s forwards;pointer-events:none}
+@keyframes fl{to{transform:translateY(-44px);opacity:0}}
+.hit .av{animation:sh .35s}@keyframes sh{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+#drag{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}.info>div{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px;min-height:130px}
+.pop{position:fixed;z-index:25;width:236px;background:var(--panel);border:2px solid var(--accent);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 24px #0006}.pop .btn{text-align:left}
+.sbr{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.sb{display:flex;flex-direction:column;align-items:center;gap:2px;width:112px;padding:8px;border-radius:10px;border:2px solid #fff4;background:#ffffff14;color:#fff}.sb span{font-size:30px}.sb.sel{border-color:#fff}.sb.dead{opacity:.45}.sb i{font-style:normal;font-size:14px;opacity:.8}
+.atk .av{transform:scale(1.18);transition:transform .2s}
+#planlist{margin-top:8px;color:var(--muted);min-height:22px}
+.orow{display:flex;gap:10px;max-width:440px;margin:10px 0}.orow input{flex:1;font:inherit;background:var(--panel);color:var(--text);border:2px solid var(--line);border-radius:8px;padding:8px 12px}
+.inb{background:var(--panel);border:2px solid var(--accent);border-radius:10px;padding:10px 14px;margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#ban{position:fixed;top:0;left:0;right:0;z-index:40;background:var(--accent);color:#fff;text-align:center;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));font-weight:600}
+#ban .btn{background:#fff;color:#111;border:0;padding:4px 12px;margin:2px}
+@media (max-width:520px){.card,.slot{--cw:96px}.pitch .card,.pitch .slot{--cw:76px}.row{gap:8px}.front .card{--cw:132px}.arena{grid-template-columns:1fr 1fr;min-height:500px}#mid{display:none}.info{grid-template-columns:1fr}.tok{width:100px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚔️ Fighter Cards</h1>
+  <nav><button data-tab="store" class="on">Packs</button><button data-tab="team">Team</button><button data-tab="fight">Fight</button><button data-tab="online">Online</button></nav>
+  <div class="coins">🪙 ∞</div>
+</header>
+<main>
+  <section id="store">
+    <h2>Packs</h2>
+    <p class="note">Coins are unlimited while we build. Every pack holds 5 fighters.</p>
+    <p class="note" id="src" hidden>Using the built-in starter cards because cards/cards.json couldn’t be loaded.</p>
+    <div class="packs" id="packs"></div>
+    <p class="note" id="owned" style="margin-top:18px"></p>
+    <button class="btn alt" id="reset">Reset collection</button>
+  </section>
+  <section id="team" hidden>
+    <h2>Your team</h2>
+    <p class="note">The top row is your 4 starters and the bottom row is your 3 subs. Tap a slot, then tap a fighter below. Tap ✕ to remove. Each fighter can only be on the team once.</p>
+    <button class="btn" id="tofight" style="margin-bottom:14px">⚔️ Start a fight</button>
+    <div class="stats">
+      <div>Chemistry <b id="chT">0</b> / 63</div>
+      <div class="bar"><span id="chB" style="width:0"></span></div>
+      <div>Avg overall <b id="avg">–</b></div>
+      <div>Total health <b id="hpT">0</b></div>
+      <div class="break" id="brk"></div>
+    </div>
+    <div class="pitch" id="pitch"></div>
+    <h2>Collection</h2>
+    <div class="col" id="col"></div>
+  </section>
+<section id="fight" hidden>
+    <div class="fbar"><b id="turn"></b><span class="sp"></span><button class="btn alt" id="undo">Undo</button><button class="btn alt" id="subs">Subs</button><button class="btn" id="endt">Next turn ▶</button><button class="btn alt" id="ff">Forfeit</button></div>
+    <div class="arena" id="arena"><div class="side" id="opp"></div><div id="mid"></div><div class="side" id="me"></div><svg id="drag"><g id="plans"></g><line id="dl" style="stroke:var(--accent);stroke-width:6;stroke-linecap:round;visibility:hidden"/></svg></div>
+    <p class="note" style="margin-top:10px">Plan your turn: drag from one of your fighters onto an opponent (or tap yours, then theirs) and pick a move. Subs happen straight away and the new fighter can attack. Nothing hits until you press Next turn. Your team is on the right.</p>
+    <div id="planlist"></div>
+    <div class="info"><div id="finfo"></div><div id="log"></div></div>
+  </section>
+<section id="online" hidden>
+    <h2>Online</h2>
+    <div id="onl"></div>
+  </section>
+</main>
+<div id="ov" hidden></div><div id="fov" hidden></div><div id="pop" class="pop" hidden></div><div id="ban" hidden></div>
+<div id="toast" hidden></div>
+<script>
+// ---- Card data: name, show/film, genre, personality, SPD, STR, SKL, LOG, health, icon ----
+// Only used if cards/cards.json can’t be loaded. Real cards come from the card maker’s cards.json.
+const FALLBACK=[
+["Darth Vader","Star Wars","Sci-Fi","Villain",70,95,90,80,900,"🪖"],
+["Luke Skywalker","Star Wars","Sci-Fi","Hero",78,74,88,76,700,"🗡️"],
+["Yoda","Star Wars","Sci-Fi","Neutral",88,62,99,97,500,"🐸"],
+["The Terminator","Terminator 2","Sci-Fi","Neutral",60,92,78,70,950,"🤖"],
+["Batman","The Dark Knight","Superhero","Hero",80,80,95,92,750,"🦇"],
+["Joker","The Dark Knight","Superhero","Evil",66,60,82,92,500,"🃏"],
+["Iron Man","Avengers","Superhero","Hero",78,76,88,97,650,"🦾"],
+["Thanos","Avengers","Superhero","Evil",55,99,82,93,1000,"🟣"],
+["Hulk","Avengers","Superhero","Broken",66,99,55,48,950,"💚"],
+["Homer Simpson","The Simpsons","Comedy","Stupid",30,55,20,8,600,"🍩"],
+["Bart Simpson","The Simpsons","Comedy","Neutral",62,35,60,55,300,"🛹"],
+["SpongeBob","SpongeBob","Comedy","Hero",70,40,55,35,350,"🧽"],
+["Patrick Star","SpongeBob","Comedy","Stupid",30,70,20,5,500,"⭐"],
+["Shrek","Shrek","Comedy","Neutral",40,90,48,55,900,"🧅"],
+["Donkey","Shrek","Comedy","Stupid",60,30,35,25,400,"🫏"],
+["Walter White","Breaking Bad","Crime","Broken",40,45,72,97,350,"🧪"],
+["Jesse Pinkman","Breaking Bad","Crime","Broken",55,50,58,52,380,"🧢"],
+["Gus Fring","Breaking Bad","Crime","Evil",50,62,80,94,450,"🍗"],
+["Gandalf","Lord of the Rings","Fantasy","Hero",55,70,92,98,700,"🧙"],
+["Sauron","Lord of the Rings","Fantasy","Evil",62,99,88,90,1000,"👁️"],
+["Gollum","Lord of the Rings","Fantasy","Broken",86,38,70,62,300,"💍"],
+["Frodo Baggins","Lord of the Rings","Fantasy","Hero",45,30,40,60,250,"🏔️"]
+];
+const TIERS=["bronze","silver","gold","legend"];
+const tier=o=>o>=86?"legend":o>=75?"gold":o>=55?"silver":"bronze";
+// overall = average of the four stats (health is separate)
+let CARDS=[],BY={};
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function fromFallback(){const shows=[],seen={};const cards=FALLBACK.map(a=>{const sid=slug(a[1]);if(!seen[sid]){seen[sid]=1;shows.push({id:sid,name:a[1],genre:a[2]})}return{id:slug(a[0]),name:a[0],show:sid,vibe:a[3],spd:a[4],str:a[5],ski:a[6],log:a[7],hp:a[8],ico:a[9]}});return{shows,cards}}
+// Turns the cards.json data into game cards. Overall is always calculated here from the four stats.
+function build(d){
+  const sh=Object.fromEntries(d.shows.map(s=>[s.id,s]));
+  CARDS=d.cards.filter(c=>sh[c.show]).map(c=>{const s=sh[c.show],o={id:c.id,name:c.name,show:s.name,showId:s.id,genre:s.genre,vibe:c.vibe,spd:c.spd,str:c.str,ski:c.ski,log:c.log,hp:c.hp,ico:c.ico||"❔",moves:mvs(c.moves)};o.ovr=Math.round((o.spd+o.str+o.ski+o.log)/4);o.r=tier(o.ovr);return o});
+  BY=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+}
+// Packs normally come from cards.json (made in the card maker). Each fighter in a pack picks one of the overall ranges by its chance, then a random card inside that range.
+const FALLBACK_PACKS=[
+ {id:"bronze-pack",name:"Bronze Pack",ico:"📦",cost:100,count:5,odds:[{min:1,max:54,chance:60},{min:55,max:74,chance:30},{min:75,max:85,chance:9},{min:86,max:99,chance:1}]},
+ {id:"gold-pack",name:"Gold Pack",ico:"🎁",cost:500,count:5,odds:[{min:1,max:54,chance:15},{min:55,max:74,chance:40},{min:75,max:85,chance:40},{min:86,max:99,chance:5}]},
+ {id:"legend-pack",name:"Legend Pack",ico:"💎",cost:2000,count:5,odds:[{min:55,max:74,chance:20},{min:75,max:85,chance:60},{min:86,max:99,chance:20}]}
+];
+let PACKS=[];
+// Moves: "stat" is the attacker's stat, "vs" is the stat of the target that defends. Cards with no moves of their own get these.
+const ST=["spd","str","ski","log"],LB={spd:"SPD",str:"STR",ski:"SKL",log:"LOG"};
+const BASE_MOVES=[
+ {name:"Haymaker",stat:"str",vs:"str",power:120},
+ {name:"Quick Jab",stat:"spd",vs:"spd",power:80},
+ {name:"Precision Strike",stat:"ski",vs:"log",power:100},
+ {name:"Mind Game",stat:"log",vs:"ski",power:90}];
+const mvs=a=>{const m=(Array.isArray(a)?a:[]).filter(x=>x&&x.name&&ST.includes(x.stat)&&ST.includes(x.vs)&&x.power>0).slice(0,4);return m.length?m:BASE_MOVES};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+let own={},team=Array(7).fill(null),sel=null;
+try{own=JSON.parse(localStorage.getItem("fc_own")||"{}");const t=JSON.parse(localStorage.getItem("fc_team")||"null");if(Array.isArray(t)&&t.length===7)team=t}catch(e){}
+const save=()=>{try{localStorage.setItem("fc_own",JSON.stringify(own));localStorage.setItem("fc_team",JSON.stringify(team))}catch(e){}};
+
+
+function cardHTML(c){return `<div class="card ${c.r}"><div class="top"><span class="ovr">${c.ovr}</span><span class="ico">${c.ico}</span></div><div class="nm">${esc(c.name)}</div><div class="sub">${esc(c.show)}</div><div class="st"><span>SPD<b>${c.spd}</b></span><span>STR<b>${c.str}</b></span><span>SKL<b>${c.ski}</b></span><span>LOG<b>${c.log}</b></span></div><div class="hp">❤ ${c.hp}</div><div class="tags"><i>${esc(c.genre)}</i><i>${esc(c.vibe)}</i></div></div>`}
+function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,1800)}
+
+// ---- Chemistry: every pair of fighters earns 1 point per shared category (show, genre, personality) ----
+function chemList(T){
+  const pc=Array(7).fill(0),b=[0,0,0];let tot=0;
+  for(let i=0;i<7;i++)for(let j=i+1;j<7;j++){
+    if(!T[i]||!T[j])continue;
+    const A=T[i],B=T[j];
+    [A.showId===B.showId,A.genre===B.genre,A.vibe===B.vibe].forEach((m,k)=>{if(m){b[k]++;tot++;pc[i]++;pc[j]++}});
+  }
+  return{tot,b,pc};
+}
+function chem(){return chemList(team.map(id=>id&&BY[id]))}
+
+// ---- Packs ----
+function renderStore(){
+  $("#packs").innerHTML=PACKS.map((p,i)=>`<div class="pack"><div class="big">${esc(p.ico)}</div><h3>${esc(p.name)}</h3><p>${p.count} fighters · 🪙 ${p.cost} (free for now)</p><div class="odds">${p.odds.map(o=>`Overall ${o.min}–${o.max}: ${pct(p,o)}%`).join("<br>")}</div><button class="btn" data-pack="${i}">Open pack</button></div>`).join("");
+  $("#owned").textContent=`Collection: ${Object.keys(own).length} of ${CARDS.length} different fighters`;
+}
+const pct=(p,o)=>+(o.chance/p.odds.reduce((s,x)=>s+x.chance,0)*100).toFixed(1);
+function roll(p){
+  const tot=p.odds.reduce((s,x)=>s+x.chance,0);let r=Math.random()*tot,o=p.odds[p.odds.length-1];
+  for(const x of p.odds){if(r<x.chance){o=x;break}r-=x.chance}
+  // cards inside the range; if there are none yet, the closest ones
+  const dist=c=>c.ovr<o.min?o.min-c.ovr:c.ovr>o.max?c.ovr-o.max:0,m=Math.min(...CARDS.map(dist));
+  const pool=CARDS.filter(c=>dist(c)===m);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function openPack(i){
+  const got=Array.from({length:PACKS[i].count},()=>roll(PACKS[i]));
+  got.forEach(c=>own[c.id]=(own[c.id]||0)+1);save();
+  const ov=$("#ov");ov.hidden=false;
+  ov.innerHTML=`<div>Tap each card to reveal it</div><div class="reveal">${got.map(c=>`<div class="flip"><div class="in"><div class="face back">⚔️</div><div class="face front">${cardHTML(c)}</div></div></div>`).join("")}</div><div><button class="btn alt" id="all" style="color:#fff;border-color:#fff6">Reveal all</button> <button class="btn" id="done">Add to collection</button></div>`;
+  ov.querySelectorAll(".flip").forEach(f=>f.onclick=()=>f.classList.add("on"));
+  $("#all").onclick=()=>ov.querySelectorAll(".flip").forEach((f,k)=>setTimeout(()=>f.classList.add("on"),k*150));
+  $("#done").onclick=()=>{ov.hidden=true;renderStore();renderTeam()};
+}
+
+// ---- Team ----
+function renderTeam(){
+  const {tot,b,pc}=chem(),on=team.filter(Boolean).map(id=>BY[id]);
+  $("#chT").textContent=tot;$("#chB").style.width=tot/63*100+"%";
+  $("#avg").textContent=on.length?Math.round(on.reduce((s,c)=>s+c.ovr,0)/on.length):"–";
+  $("#hpT").textContent=on.reduce((s,c)=>s+c.hp,0);
+  $("#brk").textContent=`Same show: ${b[0]} of 21 pairs · Same genre: ${b[1]} of 21 · Same personality: ${b[2]} of 21`;
+  const slot=i=>{const c=team[i]&&BY[team[i]];return `<div class="slot ${sel===i?"sel":""}" data-i="${i}">${c?cardHTML(c)+`<span class="chem" title="Chemistry with the other six">${pc[i]}</span><button class="x" data-x="${i}" aria-label="Remove">✕</button>`:`<div class="empty">+</div>`}</div>`};
+  let k=0;$("#pitch").innerHTML=[["Starting 4",4],["Subs",3]].map(([t,n])=>`<div class="rl">${t}</div><div class="row">${Array.from({length:n},()=>slot(k++)).join("")}</div>`).join("");
+  const ids=Object.keys(own).filter(id=>BY[id]).sort((a,b)=>BY[b].ovr-BY[a].ovr);
+  $("#col").innerHTML=ids.length?ids.map(id=>`<div class="cc ${team.includes(id)?"dim":""}" data-id="${esc(id)}">${cardHTML(BY[id])}${own[id]>1?`<span class="cnt">×${own[id]}</span>`:""}</div>`).join(""):`<p class="note">No fighters yet. Open a pack first.</p>`;
+}
+$("#pitch").onclick=e=>{
+  const x=e.target.closest("[data-x]");
+  if(x){team[+x.dataset.x]=null;save();renderTeam();return}
+  const s=e.target.closest(".slot");if(s){sel=sel===+s.dataset.i?null:+s.dataset.i;renderTeam()}
+};
+$("#col").onclick=e=>{
+  const c=e.target.closest(".cc");if(!c)return;
+  const id=c.dataset.id;
+  if(team.includes(id)){toast("Already on your team");return}
+  let i=sel!==null?sel:team.indexOf(null);
+  if(i<0){toast("Team is full. Remove a fighter or pick a slot to swap.");return}
+  team[i]=id;sel=team.indexOf(null);if(sel<0)sel=null;save();renderTeam();
+};
+
+// ---- Nav ----
+function go(t){document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.tab===t));["store","team","fight","online"].forEach(v=>$("#"+v).hidden=v!==t);if(t==="online")renderOnline()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{const t=b.dataset.tab;if(t==="fight"&&!(F&&!F.over)){startFight();return}go(t)});
+$("#packs").onclick=e=>{const b=e.target.closest("[data-pack]");if(b)openPack(+b.dataset.pack)};
+$("#reset").onclick=()=>{if(confirm("Delete your whole collection and team?")){own={};team=Array(7).fill(null);sel=null;save();renderStore();renderTeam()}};
+
+// ---- Fighting ----
+// Damage = power x 2 x (your stat / (your stat + their defending stat)), with chemistry adding up to +15% to your stat.
+// A turn is a list of actions. You plan it (attacks are queued, subs happen at once), press Next turn, and it plays out.
+// Because a turn is just a list, it can be sent to a friend and replayed identically on their screen.
+let F=null,O=null;
+const wait=ms=>new Promise(r=>setTimeout(r,F&&F.fast?0:ms));
+const arr=x=>Array.isArray(x)?x:Object.values(x||{});
+const alive=s=>[...s.f,...s.b].some(x=>x.hp>0);
+const rate=(cs,ch)=>cs.reduce((s,c)=>s+c.ovr,0)/cs.length+ch.tot/6.3;
+const mk=(c,ch)=>({c,hp:c.hp,max:c.hp,chem:ch,acted:false});
+const dmgOf=(a,m,d)=>{const x=a.c[m.stat]*(1+a.chem/18*.15);return x/(x+d.c[m.vs])*2*m.power};
+const log=t=>{if(F)F.log.push(esc(t))};
+function newFight(mine,cm,opp,co,names){
+  const side=(cs,ch)=>({f:cs.slice(0,4).map((c,i)=>mk(c,ch.pc[i])),b:cs.slice(4).map((c,i)=>mk(c,ch.pc[i+4]))});
+  return{me:side(mine,cm),op:side(opp,co),turn:"me",busy:false,over:false,won:false,sel:null,info:null,sw:null,log:[],plan:[],start:null,n:0,names,online:false,fast:false};
+}
+function startFight(){
+  if(F&&F.online&&!F.over){toast("Finish or forfeit your online match first");go("fight");return}
+  if(team.slice(0,4).some(x=>!x)){toast("Pick your 4 starters first");go("team");return}
+  if(CARDS.length<4){toast("The game needs at least 4 cards");return}
+  const mine=team.filter(Boolean).map(id=>BY[id]),opp=[...CARDS].sort(()=>Math.random()-.5).slice(0,7);
+  const cm=chemList(mine),co=chemList(opp),rm=rate(mine,cm),ro=rate(opp,co);
+  F=newFight(mine,cm,opp,co,{me:"You",op:"The opponent"});
+  log(`Team rating: you ${rm.toFixed(1)}, opponent ${ro.toFixed(1)}. ${rm<=ro?"You go":"The opponent goes"} first.`);
+  go("fight");begin(rm<=ro?"me":"op");
+}
+function begin(s){
+  const S=F[s];F.turn=s;F.sel=null;F.plan=[];[...S.f,...S.b].forEach(x=>x.acted=false);
+  F.start={me:{f:[...F.me.f],b:[...F.me.b]},op:{f:[...F.op.f],b:[...F.op.b]}};
+  F.busy=s==="op"&&!F.online;
+  log(s==="me"?"— Your turn —":`— ${F.names.op}’s turn —`);render();
+  if(s==="op"){if(!F.online)aiTurn()}
+  else if(!F.fast&&!F.me.f.some(x=>x.hp>0)&&F.me.b.some(x=>x.hp>0)){toast("Your field is empty. Bring someone on!");openSubs()}
+}
+function render(){
+  if(!F)return;
+  const mine=F.turn==="me"&&!F.busy&&!F.over;
+  $("#turn").textContent=F.over?(F.won?"Victory! 🏆":"Defeat"):F.turn==="me"?"Your turn":F.online&&!F.busy?`Waiting for ${F.names.op}…`:`${F.names.op}’s turn`;
+  const tok=(s,a)=>a.map((x,i)=>`<div class="tok ${s}${x.hp<=0?" dead":""}${s==="me"&&x.acted&&x.hp>0?" acted":""}${F.sel===x?" sel":""}" data-i="${i}"><div class="av ${x.c.r}">${x.hp<=0?"💀":esc(x.c.ico)}</div><div class="tn">${esc(x.c.name)}</div><div class="hb"><span style="width:${x.hp/x.max*100}%"></span></div><div class="hv">${x.hp} / ${x.max}</div></div>`).join("");
+  $("#opp").innerHTML=tok("opp",F.op.f);$("#me").innerHTML=tok("me",F.me.f);
+  const bl=S=>S.b.filter(x=>x.hp>0).length;
+  $("#mid").innerHTML=`<div>VS</div><small>${esc(F.names.op)} bench: ${bl(F.op)}<br>Your bench: ${bl(F.me)}</small>`;
+  $("#log").innerHTML=F.log.slice(-8).map(x=>`<div>${x}</div>`).join("");
+  $("#endt").disabled=$("#subs").disabled=!mine;$("#undo").disabled=!mine||!F.plan.length;
+  const pl=p=>p.t==="a"?`${esc(p._a.c.name)}: ${esc(p._a.c.moves[p.m].name)} → ${esc(p._d.c.name)}`:`Sub: ${esc(p._inn.c.name)} for ${esc(p._out.c.name)}`;
+  $("#planlist").innerHTML=mine&&F.plan.length?`<b>Planned:</b> `+F.plan.map((p,i)=>`${i+1}. ${pl(p)}`).join(" · "):"";
+  showInfo(F.info||F.sel);drawPlans();
+}
+function showInfo(x){
+  const e=$("#finfo");
+  if(!x){e.innerHTML=`<small>Hover or tap a fighter to see their stats and moves.</small>`;return}
+  const c=x.c;
+  e.innerHTML=`<b>${esc(c.name)}</b> · ${c.ovr} OVR · ${esc(c.show)}<br><small>${esc(c.genre)} · ${esc(c.vibe)} · Chemistry ${x.chem}</small><div>SPD ${c.spd} · STR ${c.str} · SKL ${c.ski} · LOG ${c.log}</div>${c.moves.map(m=>`<div><b>${esc(m.name)}</b> <small>${LB[m.stat]} vs ${LB[m.vs]} · power ${m.power}</small></div>`).join("")}`;
+}
+function tokEl(x){const s=F.me.f.includes(x)?"me":"op",i=F[s].f.indexOf(x);return document.querySelector(`#${s} .tok[data-i="${i}"]`)}
+const ctr=el=>{const r=$("#arena").getBoundingClientRect(),q=el.getBoundingClientRect();return[q.left+q.width/2-r.left,q.top+q.height/2-r.top]};
+function drawPlans(){
+  const g=$("#plans");
+  if(!F||F.turn!=="me"||F.busy||F.over){g.innerHTML="";return}
+  let h="";
+  F.plan.forEach(p=>{if(p.t!=="a")return;const a=tokEl(p._a),d=tokEl(p._d);if(!a||!d)return;const[x1,y1]=ctr(a),[x2,y2]=ctr(d);h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--accent);stroke-width:4;stroke-dasharray:8 6;opacity:.85"/><circle cx="${x2}" cy="${y2}" r="7" style="fill:var(--accent)"/>`});
+  g.innerHTML=h;
+}
+async function zap(a,d){
+  if(F.fast)return;
+  const x=tokEl(a),y=tokEl(d);if(!x||!y)return;
+  const dl=$("#dl"),[x1,y1]=ctr(x),[x2,y2]=ctr(y);
+  x.classList.add("atk");dl.setAttribute("x1",x1);dl.setAttribute("y1",y1);dl.setAttribute("x2",x2);dl.setAttribute("y2",y2);dl.style.visibility="visible";
+  await wait(500);dl.style.visibility="hidden";x.classList.remove("atk");
+}
+function strike(a,m,d,r){
+  const n=Math.max(1,Math.round(dmgOf(a,m,d)*(.9+r*.2)));
+  d.hp=Math.max(0,d.hp-n);
+  log(`${a.c.name} uses ${m.name} on ${d.c.name}: ${n} damage${d.hp?"":" — knocked out!"}`);
+  render();
+  if(F.fast)return;
+  const el=tokEl(d);
+  if(el){el.classList.add("hit");el.insertAdjacentHTML("beforeend",`<span class="dmg">-${n}</span>`);setTimeout(()=>{el.classList.remove("hit");const f=el.querySelector(".dmg");if(f)f.remove()},900)}
+}
+// Plays a list of actions for side s ("me" or "op"). Returns true if it knocked out the other team.
+async function resolve(s,acts){
+  const my=F,S=F[s],T=F[s==="me"?"op":"me"],nm=F.names[s],used=new Set();
+  for(const p of acts){
+    if(F!==my)return;
+    if(p.t==="s"){
+      const inn=S.b[p.b],out=S.f[p.f];
+      if(!inn||!out||inn.hp<=0)continue;
+      S.f[p.f]=inn;S.b[p.b]=out;log(`${nm} ${nm==="You"?"bring":"brings"} on ${inn.c.name} for ${out.c.name}`);render();await wait(600);continue;
+    }
+    const a=S.f[p.f],mv=a&&a.c.moves[p.m];
+    if(!a||a.hp<=0||!mv||used.has(a))continue;
+    used.add(a);
+    let d=T.f[p.d];
+    if(!d||d.hp<=0){const L=T.f.filter(x=>x.hp>0);if(!L.length)break;d=L[Math.floor(p.r*L.length)%L.length]} // target already down: pick another
+    await zap(a,d);if(F!==my)return;
+    strike(a,mv,d,p.r);await wait(750);if(F!==my)return;
+    if(!alive(T))return true;
+  }
+  return false;
+}
+function aiPlan(){
+  const f=[...F.op.f],b=[...F.op.b],acts=[],rnd=()=>Math.round(Math.random()*1e4)/1e4;
+  f.forEach((x,i)=>{if(x.hp<=0){const k=b.findIndex(y=>y.hp>0);if(k>=0){acts.push({t:"s",b:k,f:i});const n=b[k];b[k]=x;f[i]=n}}});
+  const ts=F.me.f.map((x,i)=>({x,i})).filter(o=>o.x.hp>0);
+  if(!ts.length)return acts;
+  f.forEach((a,i)=>{
+    if(a.hp<=0)return;
+    const t=Math.random()<.5?ts.reduce((p,q)=>q.x.hp<p.x.hp?q:p):ts[Math.floor(Math.random()*ts.length)];
+    const mi=Math.random()<.7?a.c.moves.reduce((p,q,j)=>dmgOf(a,q,t.x)>dmgOf(a,a.c.moves[p],t.x)?j:p,0):Math.floor(Math.random()*a.c.moves.length);
+    acts.push({t:"a",f:i,m:mi,d:t.i,r:rnd()});
+  });
+  return acts;
+}
+async function aiTurn(){
+  const my=F,live=()=>F===my&&!my.over;
+  await wait(900);if(!live())return;
+  const won=await resolve("op",aiPlan());if(!live())return;
+  my.n++;
+  if(won){end(false);return}
+  begin("me");
+}
+function queueAttack(a,mi,di){
+  const f=F.me.f.indexOf(a),d=F.op.f[di];if(f<0||!d)return;
+  F.plan.push({t:"a",f,m:mi,d:di,r:Math.round(Math.random()*1e4)/1e4,_a:a,_d:d});a.acted=true;F.sel=null;render();
+}
+function undo(){
+  if(!F||F.turn!=="me"||F.busy||F.over||!F.plan.length)return;
+  const p=F.plan.pop();
+  if(p.t==="a")p._a.acted=false;else{F.me.f[p.f]=p._out;F.me.b[p.b]=p._inn}
+  F.sel=null;render();
+}
+async function commit(){
+  if(!F||F.turn!=="me"||F.busy||F.over)return;
+  F.busy=true;render();
+  const acts=F.plan.map(p=>p.t==="a"?{t:"a",f:p.f,m:p.m,d:p.d,r:p.r}:{t:"s",b:p.b,f:p.f});
+  if(F.online){
+    try{await put("matches/"+O.id+"/turns/t"+(F.n+1),{by:O.role,acts})}
+    catch(e){F.busy=false;toast("Couldn’t send your turn. Try again.");render();return}
+  }
+  const my=F;F.me.f=F.start.me.f.slice();F.me.b=F.start.me.b.slice();F.sel=null;F.plan=[]; // back to how the turn started, then play it out
+  const won=await resolve("me",acts);if(F!==my)return;
+  my.n++;
+  if(won){if(my.online&&O){try{await patch("matches/"+O.id,{status:"done",winner:O.role})}catch(e){}}end(true);return}
+  begin("op");
+}
+function end(w){
+  const my=F;F.over=true;F.won=w;F.busy=true;log(w?"You win!":"You lose!");render();
+  if(F.online)endOnline();
+  setTimeout(()=>{if(F!==my)return;$("#fov").innerHTML=`<h2>${w?"Victory! 🏆":"Defeat"}</h2><p>Nothing is lost. You keep every card you own.</p><div>${my.online?"":`<button class="btn" id="again">Fight again</button> `}<button class="btn alt" id="back" style="color:#fff;border-color:#fff6">Back to team</button></div>`;$("#fov").hidden=false},900);
+}
+function pick(a,i,x,y){
+  const d=F.op.f[i];if(!d||d.hp<=0)return toast("That fighter is already down");
+  const p=$("#pop");
+  p.innerHTML=`<b>${esc(a.c.name)} → ${esc(d.c.name)}</b>`+a.c.moves.map((m,j)=>`<button class="btn alt" data-j="${j}"><b>${esc(m.name)}</b><br><small>${LB[m.stat]} vs ${LB[m.vs]} · about ${Math.round(dmgOf(a,m,d))} damage</small></button>`).join("")+`<button class="btn alt" data-x>Cancel</button>`;
+  p.hidden=false;p.style.left=Math.max(8,Math.min(x,innerWidth-246))+"px";p.style.top=Math.max(8,Math.min(y,innerHeight-80-a.c.moves.length*58))+"px";
+  p.onclick=e=>{
+    const b=e.target.closest("button");if(!b)return;p.hidden=true;
+    if(b.dataset.j===undefined||!F||F.over||F.turn!=="me"||F.busy||a.acted||a.hp<=0||!F.me.f.includes(a))return;
+    queueAttack(a,+b.dataset.j,i);
+  };
+}
+function openSubs(){F.sw=null;subsUI();$("#fov").hidden=false}
+function subsUI(){
+  const row=(a,s)=>a.map((x,i)=>`<button class="sb${x.hp<=0?" dead":""}${F.sw===i&&s==="b"?" sel":""}" data-s="${s}" data-i="${i}"><span>${x.hp<=0?"💀":esc(x.c.ico)}</span><b>${esc(x.c.name)}</b><i>${x.hp} / ${x.max}</i></button>`).join("")||"<small>Nobody</small>";
+  $("#fov").innerHTML=`<h2>Substitutions</h2><p>Tap a living bench fighter, then tap who they replace. A fighter who comes on can attack straight away.</p><div>On the field</div><div class="sbr">${row(F.me.f,"f")}</div><div>Bench</div><div class="sbr">${row(F.me.b,"b")}</div><button class="btn" id="subx">Done</button>`;
+}
+$("#fov").onclick=e=>{
+  const t=e.target.closest("button");if(!t||!F)return;
+  if(t.id==="again"){$("#fov").hidden=true;startFight();return}
+  if(t.id==="back"){$("#fov").hidden=true;go("team");return}
+  if(t.id==="subx"){$("#fov").hidden=true;render();return}
+  if(F.over||F.turn!=="me"||F.busy)return;
+  const i=+t.dataset.i;
+  if(t.dataset.s==="b"){if(F.me.b[i].hp>0){F.sw=i;subsUI()}}
+  else if(F.sw!==null){
+    const bi=F.sw,out=F.me.f[i],inn=F.me.b[bi];
+    F.me.f[i]=inn;F.me.b[bi]=out;F.plan.push({t:"s",b:bi,f:i,_inn:inn,_out:out});F.sw=null;F.sel=null;subsUI();render();
+  }
+};
+const arena=$("#arena");let lastDrag=0;
+arena.addEventListener("pointerdown",e=>{
+  const t=e.target.closest(".tok.me");if(!t||!F||F.turn!=="me"||F.busy||F.over)return;
+  const a=F.me.f[+t.dataset.i];if(!a||a.hp<=0||a.acted)return;
+  e.preventDefault();$("#pop").hidden=true;
+  const dl=$("#dl"),[x0,y0]=ctr(t),r=arena.getBoundingClientRect();
+  F.sel=a;F.info=a;render();
+  let moved=false;
+  const mv=ev=>{
+    const x=ev.clientX-r.left,y=ev.clientY-r.top;
+    if(Math.hypot(x-x0,y-y0)>8)moved=true;
+    if(!moved)return;
+    dl.style.visibility="visible";dl.setAttribute("x1",x0);dl.setAttribute("y1",y0);dl.setAttribute("x2",x);dl.setAttribute("y2",y);
+  };
+  const up=ev=>{
+    window.removeEventListener("pointermove",mv);dl.style.visibility="hidden";
+    if(!moved)return;lastDrag=Date.now();
+    const el=document.elementFromPoint(ev.clientX,ev.clientY),o=el&&el.closest(".tok.opp");
+    if(o)pick(a,+o.dataset.i,ev.clientX,ev.clientY);
+  };
+  window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up,{once:true});
+});
+arena.addEventListener("click",e=>{
+  e.stopPropagation();
+  if(Date.now()-lastDrag<400||!F||F.turn!=="me"||F.busy||F.over)return;
+  const o=e.target.closest(".tok.opp");
+  if(o&&F.sel&&F.sel.hp>0&&!F.sel.acted)pick(F.sel,+o.dataset.i,e.clientX,e.clientY);
+});
+arena.addEventListener("mouseover",e=>{
+  const t=e.target.closest(".tok");if(!t||!F)return;
+  const x=(t.classList.contains("me")?F.me:F.op).f[+t.dataset.i];if(x){F.info=x;showInfo(x)}
+});
+document.addEventListener("click",e=>{if(!e.target.closest("#pop"))$("#pop").hidden=true});
+$("#endt").onclick=commit;
+$("#undo").onclick=undo;
+$("#subs").onclick=()=>{if(F&&F.turn==="me"&&!F.busy&&!F.over)openSubs()};
+$("#ff").onclick=async()=>{
+  if(F&&!F.over&&!confirm("Forfeit this fight? You won’t lose any cards."))return;
+  if(F&&F.online&&!F.over&&O){try{await patch("matches/"+O.id,{status:"done",winner:O.role==="a"?"b":"a",reason:"forfeit"})}catch(e){}await endOnline()}
+  F=null;$("#pop").hidden=true;$("#fov").hidden=true;go("team");
+};
+$("#tofight").onclick=startFight;
+
+// ---- Online play ----
+// Uses a Firebase Realtime Database through plain fetch (see ONLINE-SETUP.md). The database URL lives in online-config.json.
+// users/{name}: {key,created,active}  inbox/{name}/{matchId}: {from}  matches/{id}: {a,b,ta,tb,status,first,winner,turns:{t1,t2,...}}
+let CFG=null,ME=null,inbox={},pollT=null;
+const dbu=p=>CFG.databaseURL.replace(/\/+$/,"")+"/"+p+".json";
+async function db(m,p,b){const r=await fetch(dbu(p),{method:m,body:b===undefined?undefined:JSON.stringify(b)});if(!r.ok)throw new Error("db "+r.status);return r.json()}
+const get=p=>db("GET",p),put=(p,v)=>db("PUT",p,v),patch=(p,v)=>db("PATCH",p,v),del=p=>db("DELETE",p);
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const myKeys=()=>{try{return JSON.parse(lsGet("fc_keys")||"{}")}catch(e){return{}}};
+async function initOnline(){
+  try{const r=await fetch("online-config.json",{cache:"no-cache"});if(r.ok){const c=await r.json();if(c&&/^https:\/\//.test(c.databaseURL||"")&&!/YOUR/i.test(c.databaseURL))CFG=c}}catch(e){}
+  renderOnline();
+  const last=lsGet("fc_last");if(CFG&&last)await login(last);
+}
+async function login(raw){
+  if(!CFG)return;
+  const name=String(raw||"").trim().toLowerCase();
+  if(!/^[a-z0-9_-]{3,16}$/.test(name))return toast("Use 3 to 16 letters, numbers, - or _");
+  try{
+    const ks=myKeys(),cur=await get("users/"+name+"/key");
+    if(cur===null){const key=Math.random().toString(36).slice(2)+Date.now().toString(36);await put("users/"+name,{key,created:Date.now()});ks[name]=key;lsSet("fc_keys",JSON.stringify(ks))}
+    else if(ks[name]!==cur)return toast("That username is taken");
+    ME=name;lsSet("fc_last",name);
+    await resume();renderOnline();renderBanner();loop();
+  }catch(e){toast("Couldn’t reach the server")}
+}
+async function resume(){
+  const id=await get("users/"+ME+"/active");if(!id)return;
+  const m=await get("matches/"+id);
+  if(m&&(m.a===ME||m.b===ME)&&(m.status==="pending"||m.status==="active")){
+    O={id,role:m.a===ME?"a":"b",name:ME,opp:m.a===ME?m.b:m.a,pending:m.status==="pending"};
+    if(m.status==="active")await syncMatch(m);
+  }else await del("users/"+ME+"/active");
+}
+function loop(){clearTimeout(pollT);pollT=setTimeout(async()=>{await pollOnce();if(ME)loop()},document.hidden?8000:2500)}
+async function pollOnce(){
+  if(!ME||!CFG)return;
+  try{
+    if(O)await syncMatch(await get("matches/"+O.id));
+    else{
+      const ib=(await get("inbox/"+ME))||{},fresh=Object.keys(ib).filter(k=>!inbox[k]);
+      fresh.forEach(k=>{toast(`${ib[k].from} challenged you!`);try{if(typeof Notification!=="undefined"&&Notification.permission==="granted"&&document.hidden)new Notification("Fighter Cards",{body:`${ib[k].from} challenged you to a fight!`})}catch(x){}});
+      const changed=Object.keys(ib).sort().join()!==Object.keys(inbox).sort().join();
+      inbox=ib;if(changed){renderBanner();renderOnline()}
+    }
+  }catch(e){}
+}
+async function endOnline(){const had=O;O=null;if(ME&&had){try{await del("users/"+ME+"/active")}catch(e){}}renderOnline();renderBanner()}
+function renderBanner(){
+  const e=$("#ban"),k=O?[]:Object.entries(inbox);
+  e.hidden=!k.length;
+  e.innerHTML=k.map(([id,v])=>`<span>⚔️ <b>${esc(v.from)}</b> challenged you!</span> <button class="btn" data-acc="${esc(id)}">Accept</button> <button class="btn" data-dec="${esc(id)}">Decline</button>`).join("<br>");
+}
+function renderOnline(){
+  const e=$("#onl");
+  if(!CFG){e.innerHTML=`<p class="note">Online play isn’t set up yet. Follow ONLINE-SETUP.md in the repo, then put your database URL in <b>online-config.json</b>. (It also can’t work in this preview, only on your own site.)</p>`;return}
+  if(!ME){e.innerHTML=`<p class="note">Pick a username. Your friends type it to challenge you.</p><div class="orow"><input id="uname" maxlength="16" placeholder="username"><button class="btn" id="login">Join</button></div>`;return}
+  const inb=Object.entries(inbox);
+  e.innerHTML=`<p>Playing as <b>${esc(ME)}</b> <button class="btn alt" id="logout">Log out</button></p>`
+   +(O?(O.pending?`<p class="note">Waiting for ${esc(O.opp)} to accept…</p><button class="btn alt" id="cancelch">Cancel challenge</button>`:`<p class="note">You’re in a match with ${esc(O.opp)}.</p><button class="btn" id="resume">Open match</button>`)
+    :`<div class="orow"><input id="fname" placeholder="Friend’s username"><button class="btn" id="chal">Challenge</button></div><p class="note">Your current team is used: 4 starters plus your subs. They’ll get a notification if they have the game open.</p>`)
+   +(!O?inb.map(([id,v])=>`<div class="inb"><b>${esc(v.from)}</b> challenged you <button class="btn" data-acc="${esc(id)}">Accept</button> <button class="btn alt" data-dec="${esc(id)}">Decline</button></div>`).join(""):"")
+   +(typeof Notification!=="undefined"&&Notification.permission==="default"?`<p><button class="btn alt" id="notif">Enable browser notifications</button></p>`:"");
+}
+function needTeam(){
+  if(team.slice(0,4).some(x=>!x)){toast("Pick your 4 starters first");go("team");return true}
+  if(F&&!F.over&&!F.online&&!confirm("This will end your current fight against the AI. Continue?"))return true;
+  return false;
+}
+async function challenge(raw){
+  const f=String(raw||"").trim().toLowerCase();
+  if(!f)return toast("Type your friend’s username");
+  if(f===ME)return toast("That’s you!");
+  if(O)return toast("You already have a match going");
+  if(needTeam())return;
+  if(await get("users/"+f+"/created")===null)return toast(`No player called “${f}”`);
+  if(await get("users/"+f+"/active"))return toast(`${f} is already in a match`);
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  await put("matches/"+id,{a:ME,b:f,ta:team.filter(Boolean),status:"pending",ts:Date.now()});
+  await put("inbox/"+f+"/"+id,{from:ME,ts:Date.now()});
+  await put("users/"+ME+"/active",id);
+  O={id,role:"a",name:ME,opp:f,pending:true};
+  renderOnline();renderBanner();toast(`Challenge sent to ${f}`);
+}
+async function cancelChallenge(){
+  if(!O)return;const id=O.id,f=O.opp;
+  try{await patch("matches/"+id,{status:"cancelled"});await del("inbox/"+f+"/"+id)}catch(e){}
+  await endOnline();
+}
+async function accept(id){
+  if(O)return toast("Finish your current match first");
+  if(needTeam())return;
+  const m=await get("matches/"+id);
+  if(!m||m.status!=="pending"){toast("That challenge is no longer open");await del("inbox/"+ME+"/"+id);delete inbox[id];renderBanner();renderOnline();return}
+  const ta=arr(m.ta),tb=team.filter(Boolean);
+  if(![...ta,...tb].every(i=>BY[i])){toast("Their cards aren’t in your version of the game. Refresh the page.");return}
+  const A=ta.map(i=>BY[i]),B=tb.map(i=>BY[i]),first=rate(A,chemList(A))<=rate(B,chemList(B))?"a":"b"; // the weaker team goes first
+  await patch("matches/"+id,{tb,first,status:"active"});
+  await del("inbox/"+ME+"/"+id);await put("users/"+ME+"/active",id);
+  delete inbox[id];O={id,role:"b",name:ME,opp:m.a,pending:false};
+  renderBanner();renderOnline();
+  await syncMatch(await get("matches/"+id));
+}
+async function decline(id){
+  try{await patch("matches/"+id,{status:"declined"});await del("inbox/"+ME+"/"+id)}catch(e){}
+  delete inbox[id];renderBanner();renderOnline();
+}
+async function syncMatch(m){
+  if(!O)return;
+  if(!m||m.status==="declined"||m.status==="cancelled"){toast(m&&m.status==="declined"?`${O.opp} declined the challenge`:"The challenge was cancelled");await endOnline();return}
+  if(m.status==="pending")return;
+  if(O.pending){O.pending=false;toast(`${O.opp} accepted! Let’s fight`);renderOnline()}
+  if(!F||F.matchId!==O.id){await startOnline(m);return}
+  if(F.over||F.busy)return;
+  const t=m.turns&&m.turns["t"+(F.n+1)];
+  if(F.turn==="op"&&t){await peerTurn(t);return}
+  if(m.status==="done")end(m.winner===O.role);
+}
+async function startOnline(m){
+  if(O.bad)return;
+  const role=O.role,ids={a:arr(m.ta),b:arr(m.tb)};
+  if(![...ids.a,...ids.b].every(i=>BY[i])){O.bad=true;toast("Some cards in this match aren’t in your version of the game. Refresh the page.");return}
+  const mine=ids[role].map(i=>BY[i]),theirs=ids[role==="a"?"b":"a"].map(i=>BY[i]);
+  F=newFight(mine,chemList(mine),theirs,chemList(theirs),{me:"You",op:O.opp});
+  F.online=true;F.matchId=O.id;F.fast=true;
+  go("fight");begin(m.first===role?"me":"op");
+  const ts=m.turns||{};
+  for(let n=1;ts["t"+n];n++){
+    const t=ts["t"+n],actor=t.by===role?"me":"op";
+    if(F.turn!==actor)break;
+    const won=await resolve(actor,arr(t.acts));F.n++;
+    if(won){F.fast=false;end(actor==="me");return}
+    begin(actor==="me"?"op":"me");
+  }
+  F.fast=false;render();
+  if(m.status==="done"&&!F.over){end(m.winner===role);return}
+  if(F.turn==="me"&&!F.me.f.some(x=>x.hp>0)&&F.me.b.some(x=>x.hp>0))openSubs();
+}
+async function peerTurn(t){
+  const my=F;F.busy=true;render();
+  const won=await resolve("op",arr(t.acts));if(F!==my)return;
+  my.n++;
+  if(won){end(false);return}
+  begin("me");
+}
+async function onlClick(e){
+  const t=e.target.closest("button");if(!t)return;
+  try{
+    if(t.id==="login")await login($("#uname").value);
+    else if(t.id==="logout"){if(O)return toast("Finish your match first");ME=null;clearTimeout(pollT);inbox={};try{localStorage.removeItem("fc_last")}catch(x){}renderOnline();renderBanner()}
+    else if(t.id==="chal")await challenge($("#fname").value);
+    else if(t.id==="cancelch")await cancelChallenge();
+    else if(t.id==="resume")go("fight");
+    else if(t.id==="notif")Notification.requestPermission().then(p=>{toast(p==="granted"?"Notifications on":"Notifications blocked");renderOnline()});
+    else if(t.dataset.acc)await accept(t.dataset.acc);
+    else if(t.dataset.dec)await decline(t.dataset.dec);
+  }catch(x){toast("Couldn’t reach the server")}
+}
+$("#onl").addEventListener("click",onlClick);$("#ban").addEventListener("click",onlClick);
+$("#onl").addEventListener("keydown",e=>{if(e.key==="Enter"){const b=e.target.id==="uname"?"#login":e.target.id==="fname"?"#chal":null;if(b)$(b).click()}});
+
+(async()=>{
+  let d;
+  try{const r=await fetch("cards/cards.json",{cache:"no-cache"});if(!r.ok)throw 0;d=await r.json();if(!Array.isArray(d.cards)||!Array.isArray(d.shows))throw 0}
+  catch(e){d=fromFallback();$("#src").hidden=false}
+  build(d);
+  PACKS=(Array.isArray(d.packs)?d.packs:[]).filter(p=>p&&p.count>0&&Array.isArray(p.odds)&&p.odds.length);
+  if(!PACKS.length)PACKS=FALLBACK_PACKS;
+  team=team.map(id=>id&&BY[id]&&own[id]?id:null);
+  renderStore();renderTeam();
+  renderOnline();initOnline();
+})();
+</script>
+</body>
+</html>
