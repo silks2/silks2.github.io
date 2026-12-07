@@ -66,9 +66,9 @@ label{display:flex;flex-direction:column;gap:3px;font-weight:600}
 .ph{display:grid;grid-template-columns:70px 1fr 100px 100px 90px;gap:10px;align-items:end}
 .od{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.od input{width:80px}
 .ft{display:flex;gap:14px;align-items:center}.bad{color:var(--accent);font-weight:800}
-.mvs{margin-top:22px;max-width:760px}.mv{display:grid;grid-template-columns:1fr 78px 20px 78px 74px auto auto;gap:8px;align-items:center;margin-bottom:8px}.mv span{text-align:center;color:var(--muted)}
+.mvs{margin-top:22px;max-width:760px}.mv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.mv span{color:var(--muted)}.mv input[data-mf=name]{flex:1 1 150px;width:auto}.mv select{width:auto}.mv input[type=number]{width:80px}
 .mvb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
-@media (max-width:760px){.two,.edit,.cols{grid-template-columns:1fr}.tr,.ph,.mv{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){.two,.edit,.cols{grid-template-columns:1fr}.tr,.ph{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -96,6 +96,10 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const STAT=[["spd","Speed"],["str","Strength"],["ski","Skill"],["log","Logic"]];
 // Same base moves as the game. A card with no moves of its own gets these four in the game.
 const BASE_MOVES=[{name:"Haymaker",stat:"str",vs:"str",power:120},{name:"Quick Jab",stat:"spd",vs:"spd",power:80},{name:"Precision Strike",stat:"ski",vs:"log",power:100},{name:"Mind Game",stat:"log",vs:"ski",power:90}],MAXM=4;
+// Starting points for the "Add a template move" menu (the first four are also the game's default moves).
+const TEMPLATES=[...BASE_MOVES,{name:"Sweep",kind:"multi",targets:2,stat:"str",vs:"spd",power:180},{name:"First Aid",kind:"heal",power:120}];
+const KINDS=[["hit","Attack"],["multi","Multi attack"],["heal","Heal"]];
+const exMove=x=>x.kind==="heal"?{name:x.name.trim(),kind:"heal",power:x.power}:{name:x.name.trim(),...(x.kind==="multi"?{kind:"multi",targets:x.targets||2}:{}),stat:x.stat,vs:x.vs,power:x.power};
 const SK=[["spd","SPD"],["str","STR"],["ski","SKL"],["log","LOG"]],SKK=SK.map(x=>x[0]);
 let clip=[];try{clip=JSON.parse(localStorage.getItem("fcm_clip")||"[]")}catch(e){}
 const saveClip=()=>{try{localStorage.setItem("fcm_clip",JSON.stringify(clip))}catch(e){}};
@@ -120,7 +124,7 @@ function renderList(){
 }
 const sl=(c,k,n,lo,hi)=>`<label class="sl">${n}<input type="range" data-f="${k}" min="${lo}" max="${hi}" value="${c[k]}"><input type="number" data-f="${k}" min="${lo}" max="${hi}" value="${c[k]}"></label>`;
 const selK=(f,v)=>`<select data-mf="${f}">${SK.map(([k,n])=>`<option value="${k}" ${k===v?"selected":""}>${n}</option>`).join("")}</select>`;
-const movesHTML=c=>`<div class="mvs"><h2>Moves (${c.moves.length}/${MAXM})</h2><p class="note">Each move uses one of this fighter’s stats against one of the target’s. Damage is about power × 2 × (your stat ÷ (your stat + their stat)), so a 100 power move does about 100 damage between equal stats.${c.moves.length?"":" No custom moves yet, so the game gives this fighter the 4 base moves."}</p>${c.moves.map((m,i)=>`<div class="mv" data-m="${i}"><input data-mf="name" value="${esc(m.name)}" placeholder="Move name">${selK("stat",m.stat)}<span>vs</span>${selK("vs",m.vs)}<input type="number" data-mf="power" min="1" max="300" value="${m.power}"><button class="btn alt" data-mcopy>Copy</button><button class="btn alt" data-mdel>✕</button></div>`).join("")}<div class="mvb"><button class="btn alt" id="addmove">+ New move</button><select id="basemv" style="width:auto"><option value="">Add a base move…</option>${BASE_MOVES.map((m,i)=>`<option value="${i}">${esc(m.name)}</option>`).join("")}</select></div><div class="mvb"><button class="btn alt" id="copyall">Copy all moves</button><button class="btn alt" id="pasteall">Paste moves</button><span class="note">Clipboard: ${clip.length?esc(clip.map(m=>m.name).join(", ")):"empty"}</span></div></div>`;
+const movesHTML=c=>`<div class="mvs"><h2>Moves (${c.moves.length}/${MAXM})</h2><p class="note"><b>Attack</b>: uses one of this fighter’s stats against one of the target’s. Damage is about power × 2 × (your stat ÷ (your stat + their stat)), so a 100 power move does about 100 damage between equal stats. <b>Multi attack</b>: hits the chosen opponent and the next ones in line (up to the number you set), and each target’s damage is divided by how many were hit, so give it more power than a single attack. <b>Heal</b>: restores that many HP to any teammate on the field, themselves included (it can’t revive).${c.moves.length?"":" No custom moves yet, so the game gives this fighter the 4 base moves."}</p>${c.moves.map((m,i)=>{const k=m.kind||"hit";return `<div class="mv" data-m="${i}"><input data-mf="name" value="${esc(m.name)}" placeholder="Move name"><select data-mf="kind">${KINDS.map(([v,n])=>`<option value="${v}" ${v===k?"selected":""}>${n}</option>`).join("")}</select>${k==="heal"?"":`${selK("stat",m.stat)}<span>vs</span>${selK("vs",m.vs)}`}<input type="number" data-mf="power" min="1" max="${k==="heal"?500:300}" value="${m.power}" title="${k==="heal"?"HP restored":"Power"}"><span>${k==="heal"?"HP":"power"}</span>${k==="multi"?`<select data-mf="targets">${[2,3,4].map(n=>`<option value="${n}" ${(m.targets||2)===n?"selected":""}>hits ${n}</option>`).join("")}</select>`:""}<button class="btn alt" data-mcopy>Copy</button><button class="btn alt" data-mdel>✕</button></div>`}).join("")}<div class="mvb"><button class="btn alt" id="addmove">+ New move</button><select id="basemv" style="width:auto"><option value="">Add a template move…</option>${TEMPLATES.map((m,i)=>`<option value="${i}">${esc(m.name)}</option>`).join("")}</select></div><div class="mvb"><button class="btn alt" id="copyall">Copy all moves</button><button class="btn alt" id="pasteall">Paste moves</button><span class="note">Clipboard: ${clip.length?esc(clip.map(m=>m.name).join(", ")):"empty"}</span></div></div>`;
 function renderEd(){
   const c=cur();if(c&&!c.moves)c.moves=[];
   if(!c){$("#ed").innerHTML=`<p class="note">Pick a card on the left or make a new one.</p>`;return}
@@ -151,11 +155,16 @@ $("#ed").addEventListener("click",e=>{
 });
 $("#ed").addEventListener("input",e=>{
   const t=e.target,mf=t.dataset.mf,r=t.closest("[data-m]"),c=cur();if(!mf||!r||!c)return;
-  c.moves[+r.dataset.m][mf]=mf==="power"?Math.max(1,Math.min(300,Math.round(+t.value)||1)):t.value;persist();
+  const mv=c.moves[+r.dataset.m];
+  if(mf==="power")mv.power=Math.max(1,Math.min(mv.kind==="heal"?500:300,Math.round(+t.value)||1));
+  else if(mf==="targets")mv.targets=+t.value;
+  else mv[mf]=t.value;
+  if(mf==="kind"){if(t.value==="multi"&&!mv.targets)mv.targets=2;if(t.value==="heal"&&mv.power>500)mv.power=100;persist();renderEd();return}
+  persist();
 });
 $("#ed").addEventListener("change",e=>{
   const c=cur(),v=e.target.value;if(e.target.id!=="basemv"||!c||v==="")return;
-  if(c.moves.length>=MAXM)toast(`Max ${MAXM} moves per card`);else{c.moves.push({...BASE_MOVES[+v]});persist()}
+  if(c.moves.length>=MAXM)toast(`Max ${MAXM} moves per card`);else{c.moves.push({...TEMPLATES[+v]});persist()}
   renderEd();
 });
 $("#ed").addEventListener("click",e=>{
@@ -268,7 +277,7 @@ $("#exp").onclick=()=>{
   D.cards.forEach(c=>{if(!c.id){const b=slug(c.name);let i=b,n=2;while(used.has(i))i=b+"-"+n++;c.id=i;used.add(i)}}); // ids lock on first export
   const pu=new Set(D.packs.map(p=>p.id).filter(Boolean));
   D.packs.forEach(p=>{if(!p.id){const b=slug(p.name);let i=b,n=2;while(pu.has(i))i=b+"-"+n++;p.id=i;pu.add(i)}});
-  const L=JSON.stringify,cards=D.cards.map(c=>({id:c.id,name:c.name.trim(),show:c.show,vibe:c.vibe,spd:c.spd,str:c.str,ski:c.ski,log:c.log,hp:c.hp,ico:c.ico,...(c.moves&&c.moves.length?{moves:c.moves.map(x=>({name:x.name.trim(),stat:x.stat,vs:x.vs,power:x.power}))}:{})}));
+  const L=JSON.stringify,cards=D.cards.map(c=>({id:c.id,name:c.name.trim(),show:c.show,vibe:c.vibe,spd:c.spd,str:c.str,ski:c.ski,log:c.log,hp:c.hp,ico:c.ico,...(c.moves&&c.moves.length?{moves:c.moves.map(exMove)}:{})}));
   const txt=`{\n"version":1,\n"genres":${L(D.genres)},\n"vibes":${L(D.vibes)},\n"shows":[\n${D.shows.map(s=>L({id:s.id,name:s.name.trim(),genre:s.genre})).join(",\n")}\n],\n"cards":[\n${cards.map(c=>L(c)).join(",\n")}\n],\n"packs":[\n${D.packs.map(p=>L({id:p.id,name:p.name.trim(),ico:p.ico,cost:p.cost,count:p.count,odds:p.odds.map(o=>({min:o.min,max:o.max,chance:o.chance}))})).join(",\n")}\n]\n}\n`;
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download="cards.json";a.click();
   try{localStorage.setItem("fcm",JSON.stringify(D))}catch(x){}setDirty(false);renderEd();toast(`Exported ${cards.length} cards`);
@@ -283,7 +292,7 @@ $("#file").onchange=async e=>{
     const cl=(v,m)=>Math.max(1,Math.min(m,Math.round(+v)||1));
     D={genres:d.genres||[...new Set(d.shows.map(s=>s.genre))],vibes:d.vibes||[...new Set(d.cards.map(c=>c.vibe))],shows:d.shows,
        packs:Array.isArray(d.packs)&&d.packs.length?d.packs.map(p=>({id:p.id||"",name:p.name||"Pack",ico:p.ico||"📦",cost:+p.cost||0,count:Math.max(1,+p.count||5),odds:(p.odds||[]).map(o=>({min:+o.min||1,max:+o.max||99,chance:+o.chance||0}))})):defaultPacks(),
-       cards:d.cards.map(c=>({key:uid(),id:c.id||"",name:c.name,show:c.show,vibe:c.vibe,spd:cl(c.spd,99),str:cl(c.str,99),ski:cl(c.ski,99),log:cl(c.log,99),hp:cl(c.hp,1000),ico:c.ico||"❔",moves:(c.moves||[]).slice(0,MAXM).map(x=>({name:x.name||"Move",stat:SKK.includes(x.stat)?x.stat:"str",vs:SKK.includes(x.vs)?x.vs:"str",power:cl(x.power,300)}))}))};
+       cards:d.cards.map(c=>({key:uid(),id:c.id||"",name:c.name,show:c.show,vibe:c.vibe,spd:cl(c.spd,99),str:cl(c.str,99),ski:cl(c.ski,99),log:cl(c.log,99),hp:cl(c.hp,1000),ico:c.ico||"❔",moves:(c.moves||[]).slice(0,MAXM).map(x=>({name:x.name||"Move",kind:["multi","heal"].includes(x.kind)?x.kind:"hit",targets:Math.max(2,Math.min(4,Math.round(+x.targets)||2)),stat:SKK.includes(x.stat)?x.stat:"str",vs:SKK.includes(x.vs)?x.vs:"str",power:cl(x.power,x.kind==="heal"?500:300)}))}))};
     sel=null;persist();setDirty(false);renderAll();toast(`Loaded ${D.cards.length} cards`);
   }catch(x){toast("That doesn’t look like a cards.json file")}
 };
