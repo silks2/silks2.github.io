@@ -64,7 +64,7 @@ aside{flex:1 1 260px;max-width:340px;display:flex;flex-direction:column;gap:10px
 <header><span class="logo">♞ Chess Arena</span><span class="m" id="online">connecting…</span></header>
 <section id="lobby">
 <h1>Pick a version. Play a person or a bot.</h1>
-<p>Classic chess, or Ability Chess: every 3 turns the player to move picks 1 of 3 random abilities such as freezes, holes and swaps. Counts show people who have this page open right now.</p>
+<p>Classic chess, or Ability Chess: every 3 turns the player to move picks 1 of 3 random abilities such as freezes, holes and swaps. Counts show people connected to the game server right now.</p>
 <div class="nm"><label for="nm">Username</label><input id="nm" maxlength="16" placeholder="Choose a username" autocomplete="off"><span class="m" id="net"></span></div>
 <div id="vers"></div>
 </section>
@@ -155,7 +155,7 @@ const later=(fn,ms)=>{const id=gid;setTimeout(()=>{if(g&&gid===id)fn()},ms)};let
 const clean=s=>String(s||"").replace(/[<>&"'`]/g,"").trim().slice(0,16)||"Player";
 const BOTS=["Nova","Pawnsy","Rookie","Gambit","Zugzwang","Fianchetto"];
 function act(e){g.log.push(e);apply(e);if(g.net)push();next()}
-function push(){const G=g;G.wq=(G.wq||Promise.resolve()).then(()=>G.net.ref.set({log:G.log.slice()})).catch(e=>{G.note="Could not send move ("+((e&&e.code)||"error")+")";if(g===G)render()})}
+function push(){send({t:"move",e:g.log[g.log.length-1]})}
 function next(){if(g.over)return render();
 if(wantOffer()){const opts=mkOffer();g.pend=opts;
  if(g.turn===g.me){g.offer=opts;return render()}
@@ -185,53 +185,46 @@ const ab=g.mode==="ability",k=3-g.ply%3;let s;
 if(g.over)s=`${g.over}<button class="p" data-a="again" style="margin-top:8px">Play again</button>`;
 else{s=g.offer?"Choose an ability below":g.pend?`${g.opp.n} is choosing an ability…`:g.turn===g.me?"Your move":g.net?`${g.opp.n} to move`:`${g.opp.n} is thinking…`;if(!g.pend&&inChk(g,g.turn))s+=" (check)";
  s+=`<small>${g.note||""}${ab?` ${g.note?"· ":""}Next ability in ${k} turn${k>1?"s":""}`:""}</small>`;
- if(g.net&&!uniq().some(p=>p.by===g.net.oppId)&&peers.length)s+=`<small>Opponent seems to have left.</small><button data-a="claim" style="margin-top:6px">Claim win</button>`}
+ if(g.net&&g.oppLeft)s+=`<small>Opponent seems to have left.</small><button data-a="claim" style="margin-top:6px">Claim win</button>`}
 $("#status").innerHTML=s;$("#tgt").textContent=g.tg?`${g.tg.ab.i} ${g.tg.ab.n}: ${PR[g.tg.ab.s[g.tg.picks.length]]}`:"";
 $("#fxl").hidden=!ab;if(ab)$("#fxl").innerHTML=`<h3>Active effects</h3>`+(g.fx.length?g.fx.map(e=>`<div>${fxN(e)} · ${e.left} turn${e.left>1?"s":""} left</div>`).join(""):`<div>None yet</div>`);
 const of=$("#offer");of.hidden=!g.offer;
 if(g.offer)of.innerHTML=`<div class="oc"><h2>Choose an ability</h2><p>Pick one of three. It applies before your move.</p><div class="cards">${g.offer.map((a,j)=>`<button class="ab" data-k="${j}"><span>${a.i}</span><b>${a.n}</b><em>${a.d}</em><small>${a.u?a.u+" turns":"Instant"}</small></button>`).join("")}</div></div>`}
-/* ---------- network: presence for who is online, db for moves ---------- */
-let room=null,db=null,user=null,myId=null,canNet=false,peers=[],mm=null,pt=0,bt=0;
-const setPres=p=>{if(room)room.presence(p).catch(()=>{})};
+/* ---------- network: WebSocket game server ---------- */
+let ws=null,conn=false,cnt={online:0},mm=null,bt=0,rc=0;
 const myName=()=>clean($("#nm").value),nameOk=()=>$("#nm").value.trim().length>=2;
-function uniq(){const m=new Map();peers.forEach(p=>{if(p.kind==="viewer"){const k=p.by||p.peer,o=m.get(k);if(!o||(o.presence.mode==="lobby"&&p.presence.mode!=="lobby"))m.set(k,p)}});return[...m.values()]}
+const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 const V=[{id:"normal",n:"Classic Chess",d:"Standard rules. You against a random opponent."},{id:"ability",n:"Ability Chess",d:"Every 3 turns, pick 1 of 3 random abilities that reshape the board for a few turns.",tag:"New",hot:1},{id:"960",n:"Chess960",d:"A shuffled back rank every game.",soon:1},{id:"koth",n:"King of the Hill",d:"Walk your king to the centre to win.",soon:1}];
 $("#vers").innerHTML=V.map((v,i)=>`<div class="card${v.hot?" hot":""}"><div class="top"><h3>${v.n}</h3>${v.tag?`<span class="tag">${v.tag}</span>`:""}</div><p>${v.d}</p><div class="on"><i></i><b data-c="${i}">–</b>&nbsp;online now</div>${v.soon?`<button disabled>Coming soon</button>`:`<div class="bt"><button class="p" data-m="${v.id}" data-t="online">Play online</button><button data-m="${v.id}" data-t="bot">Play a bot</button></div>`}</div>`).join("");
-function lobbyUI(){const u=uniq();V.forEach((v,i)=>{$(`[data-c="${i}"]`).textContent=room?u.filter(p=>p.presence.mode===v.id).length:"–"});
-$("#online").textContent=room?`${u.length} player${u.length===1?"":"s"} online`:"offline";
-document.querySelectorAll("[data-t]").forEach(b=>b.disabled=!nameOk()||(b.dataset.t==="online"&&!canNet));
-$("#net").textContent=!nameOk()?"Enter a username (2–16 characters) to play.":!room?"Live player counts and online matches are unavailable in this view. Bots work.":canNet?"Online matches ready.":"Online matches need Contributor access to this page. You can still play bots."}
-function pair(){if(!mm||!myId)return;const q=uniq().filter(p=>p.by&&p.presence.st==="q"&&p.presence.mode===mm.mode).sort((a,b)=>a.presence.qt-b.presence.qt||(a.by<b.by?-1:1));
-$("#mmt").textContent=`${V.find(v=>v.id===mm.mode).n} · ${Math.max(0,q.length-1)} other${q.length===2?"":"s"} waiting`;
-const i=q.findIndex(p=>p.by===myId);if(i<0)return;const A=q[i-i%2],B=q[i-i%2+1];if(!B)return;
-const gk=[A.by,A.presence.qt,B.by,B.presence.qt].join("_").replace(/[^\w-]/g,"_"),opp=A.by===myId?B:A;
-let h=7;for(const ch of gk)h=(h*31+ch.charCodeAt(0))>>>0;
-const mode=mm.mode;mm=null;$("#mm").hidden=1;clearTimeout(bt);
-begin(mode,((h&1)===0)===(A.by===myId)?"w":"b",h,{n:clean(opp.presence.name)},{ref:db.doc("games/"+gk),oppId:opp.by})}
-function begin(mode,me,seed,opp,net){gid++;g=newG(mode,me,seed,opp);g.net=net||null;$("#lobby").hidden=1;$("#game").hidden=0;
-setPres({name:myName(),mode,st:net?"g":"b"});
-if(net){const G=g;G.unsub=net.ref.onSnapshot(s=>{if(g!==G||!s.exists||G.over)return;const L=(s.data()||{}).log||[],s0=G.n;
- if(L.length>s0){for(let i=s0;i<L.length&&!G.over;i++){G.log.push(JSON.parse(JSON.stringify(L[i])));apply(L[i])}next()}},e=>{G.note="Connection problem ("+((e&&e.code)||"error")+")";render()})}
-next()}
+function lobbyUI(){V.forEach((v,i)=>{$(`[data-c="${i}"]`).textContent=conn?(cnt[v.id]||0):"–"});
+$("#online").textContent=conn?`${cnt.online} player${cnt.online===1?"":"s"} online`:"offline";
+document.querySelectorAll("[data-t]").forEach(b=>b.disabled=!nameOk()||(b.dataset.t==="online"&&!conn));
+$("#net").textContent=!nameOk()?"Enter a username (2–16 characters) to play.":conn?"Connected. Online matches ready.":"Connecting to the game server… bots work meanwhile."}
+function connect(){const url=window.CHESS_WS||((location.protocol==="https:"?"wss://":"ws://")+location.host);
+try{ws=new WebSocket(url)}catch(e){return setTimeout(connect,4000)}
+const w=ws;w.onopen=()=>{conn=true;rc=0;send({t:"hello",name:myName()});lobbyUI()};
+w.onclose=()=>{if(ws!==w)return;conn=false;ws=null;if(g&&g.net&&!g.over){g.oppLeft=1;g.note="Connection to the server was lost.";render()}
+ if(mm){mm=null;$("#mm").hidden=1}lobbyUI();setTimeout(connect,Math.min(10000,1500+rc++*1500))};
+w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onMsg(m)}}
+function onMsg(m){
+if(m.t==="counts"){cnt=m;lobbyUI()}
+else if(m.t==="match"&&mm){mm=null;$("#mm").hidden=1;clearTimeout(bt);begin(m.mode,m.color,m.seed,{n:clean(m.opp)},{})}
+else if(g&&g.net){if(m.t==="entry"&&!g.over){g.log.push(m.e);apply(m.e);next()}else if(m.t==="left"){g.oppLeft=1;render()}}}
+function begin(mode,me,seed,opp,net){gid++;g=newG(mode,me,seed,opp);g.net=net||null;$("#lobby").hidden=1;$("#game").hidden=0;if(!net)send({t:"status",mode});next()}
 function botGame(mode){begin(mode,Math.random()<.5?"w":"b",Math.random()*1e9|0,{n:"Bot "+BOTS[Math.random()*BOTS.length|0]},null)}
-function queue(mode){mm={mode,qt:Date.now()};setPres({name:myName(),mode,st:"q",qt:mm.qt});$("#mmb").hidden=1;$("#mm").hidden=0;$("#mmt").textContent="Searching…";clearTimeout(bt);bt=setTimeout(()=>{$("#mmb").hidden=0},8000);clearTimeout(pt);pt=setTimeout(pair,600)}
-function leave(){if(g){if(g.unsub)g.unsub();if(g.net&&g.over)g.net.ref.delete().catch(()=>{})}g=null;gid++;mm=null;clearTimeout(bt);$("#mm").hidden=1;$("#game").hidden=1;$("#lobby").hidden=0;setPres({name:myName(),mode:"lobby",st:"i"});lobbyUI()}
+function queue(mode){mm={mode};send({t:"queue",mode,name:myName()});$("#mmb").hidden=1;$("#mm").hidden=0;$("#mmt").textContent=V.find(v=>v.id===mode).n+" · searching…";clearTimeout(bt);bt=setTimeout(()=>{$("#mmb").hidden=0},8000)}
+function leave(){send({t:"leave"});g=null;gid++;mm=null;clearTimeout(bt);$("#mm").hidden=1;$("#game").hidden=1;$("#lobby").hidden=0;lobbyUI()}
 /* ---------- events ---------- */
 $("#vers").onclick=e=>{const b=e.target.closest("[data-m]");if(!b||b.disabled)return;b.dataset.t==="bot"?botGame(b.dataset.m):queue(b.dataset.m)};
-$("#nm").oninput=()=>{try{localStorage.setItem("ca_name",$("#nm").value)}catch(e){}setPres({name:myName()});lobbyUI()};
-$("#mmc").onclick=()=>{mm=null;clearTimeout(bt);$("#mm").hidden=1;setPres({name:myName(),mode:"lobby",st:"i"})};
-$("#mmb").onclick=()=>{const m=mm&&mm.mode;mm=null;$("#mm").hidden=1;if(m)botGame(m)};
+$("#nm").oninput=()=>{try{localStorage.setItem("ca_name",$("#nm").value)}catch(e){}send({t:"name",name:myName()});lobbyUI()};
+$("#mmc").onclick=()=>{mm=null;clearTimeout(bt);$("#mm").hidden=1;send({t:"cancel"})};
+$("#mmb").onclick=()=>{const m=mm&&mm.mode;mm=null;$("#mm").hidden=1;send({t:"cancel"});if(m)botGame(m)};
 $("#board").onclick=e=>{const s=e.target.closest(".sq");if(s)clickSq(+s.dataset.i)};
 $("#offer").onclick=e=>{const b=e.target.closest("[data-k]");if(!b||!g.offer)return;const ab=g.offer[+b.dataset.k];g.offer=null;
  if(!ab.s.length)act({a:AB.indexOf(ab),p:[]});else{g.tg={ab,picks:[]};render()}};
-$("#status").onclick=e=>{const a=e.target.dataset.a;if(a==="again"){const m=g.mode,n=!!g.net;leave();n&&canNet?queue(m):botGame(m)}if(a==="claim"&&!g.over)act({r:g.me==="w"?"b":"w"})};
+$("#status").onclick=e=>{const a=e.target.dataset.a;if(a==="again"){const m=g.mode,n=!!g.net;leave();n&&conn?queue(m):botGame(m)}if(a==="claim"&&!g.over)act({r:g.me==="w"?"b":"w"})};
 $("#resign").onclick=()=>{if(g&&!g.over){g.tg=null;g.offer=null;act({r:g.me})}};
 $("#lob").onclick=leave;
 try{$("#nm").value=localStorage.getItem("ca_name")||""}catch(e){}
-lobbyUI();
-(async()=>{if(typeof claude==="undefined")return;
-try{[room,db,user]=await Promise.all([claude.use("room"),claude.use("db"),claude.use("user")])}catch(e){}
-try{myId=user?await user.id():null;const w=user?await user.can("data.write"):false;canNet=!!(room&&db&&myId&&w!==false)}catch(e){}
-if(room){room.onPeers(c=>{peers=c.peers;lobbyUI();clearTimeout(pt);pt=setTimeout(pair,900);if(g&&g.net&&!g.over)render()});setPres({name:myName(),mode:"lobby",st:"i"})}
-lobbyUI()})();
+lobbyUI();connect();
 </script></body></html>
