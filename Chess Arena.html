@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess Arena</title>
 <meta name="claude:search" content="Online multiplayer chess with a lobby showing who is playing each version. Play Classic Chess or Ability Chess, where every 3 turns a player picks one of three random abilities such as freezing rows, placing holes or swapping pieces. Play another person online or a bot. Similar to chess.com with a variant mode.">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef3f5;--card:#fff;--ink:#12212b;--mut:#5d7080;--ln:#cdd9e0;--lt:#e6eddf;--dk:#6f9a8d;--acc:#d6336c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -64,7 +65,7 @@ aside{flex:1 1 260px;max-width:340px;display:flex;flex-direction:column;gap:10px
 <header><span class="logo">♞ Chess Arena</span><span class="m" id="online">connecting…</span></header>
 <section id="lobby">
 <h1>Pick a version. Play a person or a bot.</h1>
-<p>Classic chess, or Ability Chess: every 3 turns the player to move picks 1 of 3 random abilities such as freezes, holes and swaps. Counts show people connected to the game server right now.</p>
+<p>Classic chess, or Ability Chess: every 3 turns the player to move picks 1 of 3 random abilities such as freezes, holes and swaps. Counts show people connected to the lobby right now.</p>
 <div class="nm"><label for="nm">Username</label><input id="nm" maxlength="16" placeholder="Choose a username" autocomplete="off"><span class="m" id="net"></span></div>
 <div id="vers"></div>
 </section>
@@ -155,7 +156,7 @@ const later=(fn,ms)=>{const id=gid;setTimeout(()=>{if(g&&gid===id)fn()},ms)};let
 const clean=s=>String(s||"").replace(/[<>&"'`]/g,"").trim().slice(0,16)||"Player";
 const BOTS=["Nova","Pawnsy","Rookie","Gambit","Zugzwang","Fianchetto"];
 function act(e){g.log.push(e);apply(e);if(g.net)push();next()}
-function push(){send({t:"move",e:g.log[g.log.length-1]})}
+function push(){gsend({t:"entry",e:g.log[g.log.length-1]})}
 function next(){if(g.over)return render();
 if(wantOffer()){const opts=mkOffer();g.pend=opts;
  if(g.turn===g.me){g.offer=opts;return render()}
@@ -190,34 +191,73 @@ $("#status").innerHTML=s;$("#tgt").textContent=g.tg?`${g.tg.ab.i} ${g.tg.ab.n}: 
 $("#fxl").hidden=!ab;if(ab)$("#fxl").innerHTML=`<h3>Active effects</h3>`+(g.fx.length?g.fx.map(e=>`<div>${fxN(e)} · ${e.left} turn${e.left>1?"s":""} left</div>`).join(""):`<div>None yet</div>`);
 const of=$("#offer");of.hidden=!g.offer;
 if(g.offer)of.innerHTML=`<div class="oc"><h2>Choose an ability</h2><p>Pick one of three. It applies before your move.</p><div class="cards">${g.offer.map((a,j)=>`<button class="ab" data-k="${j}"><span>${a.i}</span><b>${a.n}</b><em>${a.d}</em><small>${a.u?a.u+" turns":"Instant"}</small></button>`).join("")}</div></div>`}
-/* ---------- network: WebSocket game server ---------- */
-let ws=null,conn=false,cnt={online:0},mm=null,bt=0,rc=0;
+/* ---------- network: PeerJS. A free public broker, nothing for you to host ---------- */
+// One player's browser acts as the lobby (peer id HUB). If they leave, another player takes over.
+const HUB="chessarena-hub-v1-k7q2x9",MODES=["normal","ability"],PO=()=>window.PEER_OPTS||{};
+let own=null,hubc=null,hubP=null,H=null,gc=null,pend=null,early={},conn=false,joining=0,cnt={online:0},mm=null,bt=0,note="";
 const myName=()=>clean($("#nm").value),nameOk=()=>$("#nm").value.trim().length>=2;
-const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
+const send=o=>{if(hubc&&hubc.open)hubc.send(o)},gsend=o=>{if(gc&&gc.open)gc.send(o)};
 const V=[{id:"normal",n:"Classic Chess",d:"Standard rules. You against a random opponent."},{id:"ability",n:"Ability Chess",d:"Every 3 turns, pick 1 of 3 random abilities that reshape the board for a few turns.",tag:"New",hot:1},{id:"960",n:"Chess960",d:"A shuffled back rank every game.",soon:1},{id:"koth",n:"King of the Hill",d:"Walk your king to the centre to win.",soon:1}];
 $("#vers").innerHTML=V.map((v,i)=>`<div class="card${v.hot?" hot":""}"><div class="top"><h3>${v.n}</h3>${v.tag?`<span class="tag">${v.tag}</span>`:""}</div><p>${v.d}</p><div class="on"><i></i><b data-c="${i}">–</b>&nbsp;online now</div>${v.soon?`<button disabled>Coming soon</button>`:`<div class="bt"><button class="p" data-m="${v.id}" data-t="online">Play online</button><button data-m="${v.id}" data-t="bot">Play a bot</button></div>`}</div>`).join("");
 function lobbyUI(){V.forEach((v,i)=>{$(`[data-c="${i}"]`).textContent=conn?(cnt[v.id]||0):"–"});
 $("#online").textContent=conn?`${cnt.online} player${cnt.online===1?"":"s"} online`:"offline";
 document.querySelectorAll("[data-t]").forEach(b=>b.disabled=!nameOk()||(b.dataset.t==="online"&&!conn));
-$("#net").textContent=!nameOk()?"Enter a username (2–16 characters) to play.":conn?"Connected. Online matches ready.":"Connecting to the game server… bots work meanwhile."}
-function connect(){const url=window.CHESS_WS||((location.protocol==="https:"?"wss://":"ws://")+location.host);
-try{ws=new WebSocket(url)}catch(e){return setTimeout(connect,4000)}
-const w=ws;w.onopen=()=>{conn=true;rc=0;send({t:"hello",name:myName()});lobbyUI()};
-w.onclose=()=>{if(ws!==w)return;conn=false;ws=null;if(g&&g.net&&!g.over){g.oppLeft=1;g.note="Connection to the server was lost.";render()}
- if(mm){mm=null;$("#mm").hidden=1}lobbyUI();setTimeout(connect,Math.min(10000,1500+rc++*1500))};
-w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onMsg(m)}}
-function onMsg(m){
-if(m.t==="counts"){cnt=m;lobbyUI()}
-else if(m.t==="match"&&mm){mm=null;$("#mm").hidden=1;clearTimeout(bt);begin(m.mode,m.color,m.seed,{n:clean(m.opp)},{})}
-else if(g&&g.net){if(m.t==="entry"&&!g.over){g.log.push(m.e);apply(m.e);next()}else if(m.t==="left"){g.oppLeft=1;render()}}}
+$("#net").textContent=!nameOk()?"Enter a username (2–16 characters) to play.":note||(typeof Peer==="undefined"?"Could not load the networking library. Bots still work.":conn?"Connected. Online matches ready.":"Connecting to the lobby… bots work meanwhile.")}
+setInterval(()=>{send({t:"ping"});gsend({t:"ping"});
+if(hubc&&conn&&Date.now()-lastHub>14000)lost(hubc);
+if(gc&&g&&g.net&&!g.over&&!g.oppLeft&&Date.now()-lastGame>15000){g.oppLeft=1;render()}},4000);
+function boot(){if(typeof Peer==="undefined")return;own=new Peer(undefined,PO());
+own.on("open",()=>joinHub());
+own.on("connection",c=>{const ready=()=>{if(pend&&c.peer===pend.M.oppId)attach(c);else{early[c.peer]=c;setTimeout(()=>{if(early[c.peer]===c)delete early[c.peer]},20000)}};c.open?ready():c.on("open",ready)});
+own.on("error",e=>{if(e.type==="peer-unavailable"){if((e.message||"").includes(HUB)){hubc=null;joining=0;claimHub(500+Math.random()*1000)}else if(pend)fail("Could not reach your opponent.")}
+ else if(["network","server-error","socket-error","socket-closed"].includes(e.type))setTimeout(()=>{if(own.disconnected)own.reconnect()},3000)});
+own.on("disconnected",()=>setTimeout(()=>{if(own.disconnected&&!own.destroyed)own.reconnect()},2000))}
+function joinHub(){if(!own||!own.id||hubc||joining)return;joining=1;
+const hc=own.connect(HUB,{serialization:"json",reliable:true});hubc=hc;
+const t=setTimeout(()=>{if(!hc.open)lost(hc)},7000);
+hc.on("open",()=>{clearTimeout(t);conn=true;lastHub=Date.now();joining=0;hc.send({t:"hello",name:myName()});lobbyUI()});
+hc.on("data",onHub);hc.on("close",()=>lost(hc));hc.on("error",()=>lost(hc))}
+function lost(hc){if(hubc!==hc)return;try{hc.close()}catch(e){}hubc=null;joining=0;conn=false;cnt={online:0};if(mm){mm=null;$("#mm").hidden=1}lobbyUI();claimHub(Math.random()*1500)}
+function claimHub(ms){setTimeout(()=>{if(hubP||conn||joining||!own)return;let p;try{p=new Peer(HUB,PO())}catch(e){return}
+p.on("open",()=>{hubP=p;startHub(p);joinHub()});
+p.on("error",e=>{try{p.destroy()}catch(x){}if(e.type==="unavailable-id")setTimeout(joinHub,300);else claimHub(3000)})},ms)}
+/* --- lobby logic, runs in whichever browser holds the hub id --- */
+function startHub(p){H={cl:new Map(),q:{normal:[],ability:[]},d:0};const h=H;h.iv=setInterval(()=>{if(H!==h)return clearInterval(h.iv);h.cl.forEach((o,c)=>{if(Date.now()-o.seen>15000){h.cl.delete(c);hunq(o);try{c.close()}catch(e){}}});hbump()},5000);
+p.on("connection",c=>{const o={c,name:"Player",mode:null,id:c.peer,seen:Date.now()};H.cl.set(c,o);c.on("data",m=>hubMsg(o,m));c.on("close",()=>{if(H){H.cl.delete(c);hunq(o);hbump()}});c.on("error",()=>{});hbump()});
+p.on("disconnected",()=>setTimeout(()=>{if(!p.destroyed)p.reconnect()},2000));p.on("close",()=>{if(hubP===p){hubP=null;H=null}})}
+const hunq=o=>MODES.forEach(m=>H&&(H.q[m]=H.q[m].filter(x=>x!==o)));
+function hbump(){if(!H||H.d)return;H.d=1;setTimeout(()=>{if(!H)return;H.d=0;const o={t:"counts",online:H.cl.size,normal:0,ability:0};H.cl.forEach(x=>{if(MODES.includes(x.mode))o[x.mode]++});H.cl.forEach(x=>{if(x.c.open)x.c.send(o)})},400)}
+function hubMsg(o,m){if(!H||!m||typeof m!=="object")return;o.seen=Date.now();if(m.t==="ping")return;
+if(m.t==="hello"||m.t==="name")o.name=clean(m.name);
+else if(m.t==="queue"&&MODES.includes(m.mode)){o.name=clean(m.name||o.name);hunq(o);o.mode=m.mode;
+ let w=H.q[m.mode].shift();while(w&&!w.c.open)w=H.q[m.mode].shift();
+ if(w){const seed=Math.random()*2147483647|0,wf=Math.random()<.5;
+  w.c.send({t:"match",mode:m.mode,seed,color:wf?"b":"w",opp:o.name,oppId:o.id,call:false});
+  o.c.send({t:"match",mode:m.mode,seed,color:wf?"w":"b",opp:w.name,oppId:w.id,call:true})}else H.q[m.mode].push(o)}
+else if(m.t==="cancel"||m.t==="leave"){hunq(o);o.mode=null}
+else if(m.t==="status"&&MODES.includes(m.mode)){hunq(o);o.mode=m.mode}
+hbump()}
+/* --- player side --- */
+let lastHub=0,lastGame=0;
+function onHub(m){if(!m||typeof m!=="object")return;lastHub=Date.now();if(m.t==="counts"){cnt=m;lobbyUI()}else if(m.t==="match"&&mm&&typeof m.oppId==="string")startGame(m)}
+function startGame(M){mm=null;clearTimeout(bt);$("#mmb").hidden=1;$("#mmt").textContent="Connecting to opponent…";$("#mm").hidden=0;
+pend={M,t:setTimeout(()=>fail("Could not connect to your opponent. Their network may block direct connections."),12000)};
+if(M.call){const c=own.connect(M.oppId,{serialization:"json",reliable:true});c.on("open",()=>{if(pend&&pend.M===M)attach(c)})}
+else if(early[M.oppId])attach(early[M.oppId])}
+function attach(c){const M=pend.M;clearTimeout(pend.t);pend=null;delete early[c.peer];gc=c;$("#mm").hidden=1;
+lastGame=Date.now();c.on("data",onGame);c.on("close",()=>{if(gc===c){gc=null;if(g&&g.net&&!g.over){g.oppLeft=1;render()}}});
+begin(M.mode,M.color,M.seed,{n:clean(M.opp)},{})}
+function fail(msg){if(pend){clearTimeout(pend.t);pend=null}$("#mm").hidden=1;note=msg;send({t:"leave"});lobbyUI()}
+function onGame(m){lastGame=Date.now();if(!(m&&m.t==="entry"&&g&&g.net&&!g.over&&m.e&&typeof m.e==="object"))return;
+try{g.log.push(m.e);apply(m.e);next()}catch(x){g.over="The game ended: invalid data from your opponent.";render()}}
 function begin(mode,me,seed,opp,net){gid++;g=newG(mode,me,seed,opp);g.net=net||null;$("#lobby").hidden=1;$("#game").hidden=0;if(!net)send({t:"status",mode});next()}
 function botGame(mode){begin(mode,Math.random()<.5?"w":"b",Math.random()*1e9|0,{n:"Bot "+BOTS[Math.random()*BOTS.length|0]},null)}
-function queue(mode){mm={mode};send({t:"queue",mode,name:myName()});$("#mmb").hidden=1;$("#mm").hidden=0;$("#mmt").textContent=V.find(v=>v.id===mode).n+" · searching…";clearTimeout(bt);bt=setTimeout(()=>{$("#mmb").hidden=0},8000)}
-function leave(){send({t:"leave"});g=null;gid++;mm=null;clearTimeout(bt);$("#mm").hidden=1;$("#game").hidden=1;$("#lobby").hidden=0;lobbyUI()}
+function queue(mode){note="";mm={mode};send({t:"queue",mode,name:myName()});$("#mmb").hidden=1;$("#mm").hidden=0;$("#mmt").textContent=V.find(v=>v.id===mode).n+" · searching…";clearTimeout(bt);bt=setTimeout(()=>{$("#mmb").hidden=0},8000)}
+function leave(){send({t:"leave"});if(gc){const c=gc;gc=null;c.close()}g=null;gid++;mm=null;clearTimeout(bt);$("#mm").hidden=1;$("#game").hidden=1;$("#lobby").hidden=0;lobbyUI()}
 /* ---------- events ---------- */
 $("#vers").onclick=e=>{const b=e.target.closest("[data-m]");if(!b||b.disabled)return;b.dataset.t==="bot"?botGame(b.dataset.m):queue(b.dataset.m)};
 $("#nm").oninput=()=>{try{localStorage.setItem("ca_name",$("#nm").value)}catch(e){}send({t:"name",name:myName()});lobbyUI()};
-$("#mmc").onclick=()=>{mm=null;clearTimeout(bt);$("#mm").hidden=1;send({t:"cancel"})};
+$("#mmc").onclick=()=>{if(pend){clearTimeout(pend.t);pend=null}mm=null;clearTimeout(bt);$("#mm").hidden=1;send({t:"cancel"})};
 $("#mmb").onclick=()=>{const m=mm&&mm.mode;mm=null;$("#mm").hidden=1;send({t:"cancel"});if(m)botGame(m)};
 $("#board").onclick=e=>{const s=e.target.closest(".sq");if(s)clickSq(+s.dataset.i)};
 $("#offer").onclick=e=>{const b=e.target.closest("[data-k]");if(!b||!g.offer)return;const ab=g.offer[+b.dataset.k];g.offer=null;
@@ -226,5 +266,5 @@ $("#status").onclick=e=>{const a=e.target.dataset.a;if(a==="again"){const m=g.mo
 $("#resign").onclick=()=>{if(g&&!g.over){g.tg=null;g.offer=null;act({r:g.me})}};
 $("#lob").onclick=leave;
 try{$("#nm").value=localStorage.getItem("ca_name")||""}catch(e){}
-lobbyUI();connect();
+lobbyUI();boot();
 </script></body></html>
