@@ -27,14 +27,14 @@
   .games {
     display: flex;
     flex-wrap: wrap;
-    gap: 28px;
+    gap: 36px; /* Increased from 28px */
     justify-content: center;
   }
 
   /* ---- The game card (the whole thing is one link) ---- */
   .game-card {
     display: block;
-    width: 320px;
+    width: 520px; /* Increased from 320px to make it bigger */
     max-width: 100%;
     text-decoration: none;
     color: inherit;
@@ -96,11 +96,11 @@
 
   /* ---- Title ---- */
   .title {
-    padding: 16px;
+    padding: 28px; /* Increased padding */
     background: var(--white);
     color: var(--orange);
     font-family: "Fredoka One", "Trebuchet MS", Arial, sans-serif;
-    font-size: 1.4rem;
+    font-size: 2.1rem; /* Increased from 1.4rem */
     font-weight: normal;
     text-align: center;
   }
@@ -111,7 +111,7 @@
 </style>
 </head>
 <body>
-
+<span style="font-size: 52px; color: var(--orange)">my content</span>
 <div class="games">
 
   <!-- ===== One game card. Copy this whole <a> block for each game. ===== -->
@@ -127,7 +127,7 @@
     <div class="title">Ice Drift</div>
   </a>
 
-  <a class="game-card" href="bbgame.html">
+  <a class="game-card" href="bbgamebeta2.html">
     <div class="slides">
       <div class="track">
         <img alt="Game 2 screenshot 1" src="extra/img4.png">
@@ -138,6 +138,84 @@
     </div>
     <div class="title">Weststone Basketball Manager</div>
   </a>
+  
+  <a class="game-card" href="dot-hoops.html">
+      <div class="slides">
+        <div class="track">
+          <img alt="Game 3 screenshot 1" src="extra/bb1.png">
+          <img alt="Game 3 screenshot 2" src="extra/bb2.png">
+          <img alt="Game 3 screenshot 3" src="extra/bb3.png">
+        </div>
+        <div class="dots"></div>
+      </div>
+      <div class="title">Dot Hoops</div>
+    </a>
+  
+  <a class="game-card" href="Chess Arena.html">
+      <div class="slides">
+        <div class="track">
+          <img alt="Game 4 screenshot 1" src="extra/ca1.png">
+          <img alt="Game 4 screenshot 2" src="extra/ca2.png">
+        </div>
+        <div class="dots"></div>
+      </div>
+      <div class="title">Chess Arena (BETA)</div>
+    </a>
+  
+  <a class="game-card" href="Hues_and_Clues_Online.html">
+      <div class="slides">
+        <div class="track">
+        </div>
+        <div class="dots"></div>
+      </div>
+      <div class="title">Hues And Clues Online</div>
+    </a>
+
+  <a class="game-card" href="wavelength.html">
+      <div class="slides">
+        <div class="track">
+        </div>
+        <div class="dots"></div>
+      </div>
+      <div class="title">Wavelongth Online</div>
+    </a>
+
+  <a class="game-card" href="Tapple Party.html">
+      <div class="slides">
+        <div class="track">
+        </div>
+        <div class="dots"></div>
+      </div>
+      <div class="title">Tapple Online</div>
+    </a>
+
+  <a class="game-card" href="card-maker.html">
+      <div class="slides">
+        <div class="track">
+        </div>
+        <div class="dots"></div>
+      </div>
+      <div class="title">Card Maker (for upcoming website)</div>
+    </a>
+
+  <a class="game-card" href="card-thing.html">
+      <div class="slides">
+        <div class="track">
+        </div>
+        <div class="dots"></div>
+      </div>
+      <div class="title">Card Thing (really f*cking beta)</div>
+    </a>
+
+  <a class="game-card" href="dnd-camp.html">
+      <div class="slides">
+        <div class="track">
+          <img alt="Game 4 screenshot 1" src="extra/dnd1.png">
+        </div>
+        <div class="dots"></div>
+      </div>
+      <div class="title">DnD thingy</div>
+    </a>
 
 </div>
 
